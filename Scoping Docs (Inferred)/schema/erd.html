@@ -1,0 +1,542 @@
+<title>Image Insurance Brokers — Company Schema Diagram</title>
+<style>
+  :root {
+    --paper: #E3E6DE;
+    --paper-raised: #EEF0E8;
+    --paper-card-head: #E7E9E0;
+    --ink: #171B16;
+    --muted: #5C6156;
+    --line: rgba(23,27,22,0.16);
+    --line-strong: rgba(23,27,22,0.34);
+    --accent: #9C6B27;
+    --accent-2: #2F5C4E;
+    --edge: rgba(23,27,22,0.24);
+    --edge-active: #9C6B27;
+    --shadow: 0 1px 2px rgba(23,27,22,0.06);
+    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', 'Roboto Mono', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #15180F;
+      --paper-raised: #1D2117;
+      --paper-card-head: #232719;
+      --ink: #E9E6DA;
+      --muted: #999E8D;
+      --line: rgba(233,230,218,0.14);
+      --line-strong: rgba(233,230,218,0.30);
+      --accent: #D9A64B;
+      --accent-2: #63A88E;
+      --edge: rgba(233,230,218,0.20);
+      --edge-active: #D9A64B;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #15180F; --paper-raised: #1D2117; --paper-card-head: #232719;
+    --ink: #E9E6DA; --muted: #999E8D;
+    --line: rgba(233,230,218,0.14); --line-strong: rgba(233,230,218,0.30);
+    --accent: #D9A64B; --accent-2: #63A88E; --edge: rgba(233,230,218,0.20); --edge-active: #D9A64B;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  :root[data-theme="light"] {
+    --paper: #E3E6DE; --paper-raised: #EEF0E8; --paper-card-head: #E7E9E0;
+    --ink: #171B16; --muted: #5C6156;
+    --line: rgba(23,27,22,0.16); --line-strong: rgba(23,27,22,0.34);
+    --accent: #9C6B27; --accent-2: #2F5C4E; --edge: rgba(23,27,22,0.24); --edge-active: #9C6B27;
+    --shadow: 0 1px 2px rgba(23,27,22,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line-strong);
+    padding: 18px 28px 14px;
+  }
+  .topbar__title-row {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0; font-family: var(--font-serif); font-weight: 600;
+    font-size: 1.5rem; letter-spacing: 0.01em; text-wrap: balance;
+  }
+  .ref-no {
+    font-size: 0.72rem; color: var(--muted); letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .subtitle {
+    margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); max-width: 70ch;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px;
+    font-size: 0.72rem; color: var(--muted); align-items: center;
+  }
+  .legend span.mark { color: var(--ink); font-weight: 600; }
+  .legend .swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .swatch i {
+    display: inline-block; width: 18px; height: 2px; background: var(--edge); border-radius: 1px;
+  }
+
+  .scroll-wrap {
+    overflow: auto;
+    position: relative;
+    height: calc(100vh - 108px);
+  }
+  .canvas {
+    position: relative;
+    display: inline-flex;
+    gap: 60px;
+    padding: 40px 60px 80px;
+    min-width: 100%;
+  }
+  .lane {
+    flex: 0 0 auto;
+    width: 258px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 10px 10px 20px;
+    border-radius: 2px;
+  }
+  .lane__head {
+    font-family: var(--font-serif);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line-strong);
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .lane__head small {
+    font-family: var(--font-mono);
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .lane__hint {
+    font-size: 0.68rem; color: var(--muted); font-style: italic; margin-top: -6px;
+  }
+
+  .card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: var(--shadow);
+  }
+  .card.inferred { border-style: dashed; }
+  .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card__head {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 0.86rem;
+    padding: 7px 10px;
+    background: var(--paper-card-head);
+    border-bottom: 1px solid var(--line);
+    letter-spacing: 0.01em;
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  }
+  .card__tag {
+    font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted);
+    font-style: italic; font-weight: 400;
+  }
+  .card__fields { padding: 6px 10px 8px; font-size: 0.72rem; line-height: 1.62; }
+  .f { display: flex; gap: 6px; white-space: nowrap; }
+  .f__mark { width: 12px; flex: 0 0 auto; color: var(--accent); text-align: center; }
+  .f--fk .f__mark { color: var(--muted); }
+  .f__name { color: var(--ink); }
+  .f--pk .f__name { font-weight: 700; }
+  .f__target {
+    color: var(--muted); font-style: italic; margin-left: auto; padding-left: 8px;
+  }
+  .f--more { color: var(--muted); font-style: italic; opacity: 0.85; }
+  .f--more .f__mark { visibility: hidden; }
+
+  .card.dim, .edge.dim { opacity: 0.18; }
+  .card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+  }
+
+  svg#edges { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
+  .edge {
+    fill: none;
+    stroke: var(--edge);
+    stroke-width: 1.1;
+    marker-end: url(#arrow-default);
+    transition: stroke 0.15s ease, stroke-width 0.15s ease, opacity 0.15s ease;
+  }
+  .edge.active { stroke: var(--edge-active); stroke-width: 2; marker-end: url(#arrow-active); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .edge { transition: none; }
+  }
+
+  .footnote {
+    position: sticky; left: 0; bottom: 0;
+  }
+</style>
+
+<div class="topbar">
+  <div class="topbar__title-row">
+    <h1>Image Insurance Brokers — Company Schema</h1>
+    <span class="ref-no">REF IIB/2026/ERD&#8209;01 &middot; reverse-engineered from Smart&nbsp;Insure</span>
+  </div>
+  <p class="subtitle">
+    46 of 60 tables in the proposed schema — grouped by business domain, left to right in the order data flows
+    through the broker's day. About a dozen simple lookup tables (letter templates, valuers, garages, client
+    groups, and similar) are omitted here for legibility; the complete column-level DDL for all 60 is in
+    <code>schema.sql</code>.
+  </p>
+  <div class="legend">
+    <span class="swatch"><span class="mark">&#9679;</span> primary key</span>
+    <span class="swatch"><span class="mark">&#8594;</span> foreign key, points at the referenced table</span>
+    <span class="swatch"><i></i> relationship line</span>
+    <span>Hover a table to trace what it touches &middot; click to pin &middot; Esc to release</span>
+  </div>
+</div>
+
+<div class="scroll-wrap" id="scrollWrap">
+  <div class="canvas" id="canvas">
+    <svg id="edges">
+      <defs>
+        <marker id="arrow-default" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--edge)"></path>
+        </marker>
+        <marker id="arrow-active" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--edge-active)"></path>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+</div>
+
+<script>
+  const LANES = [
+    { id: 'sys',   label: 'System',                       hint: 'Multi-company, users, audit' },
+    { id: 'ref',   label: 'Reference / Lookup',            hint: 'Shared enumerations' },
+    { id: 'party', label: 'Parties',                       hint: 'Who is involved' },
+    { id: 'risk',  label: 'Risk Classes',                   hint: 'The rating engine' },
+    { id: 'uw',    label: 'Underwriting',                   hint: 'Policies written' },
+    { id: 'bill',  label: 'Billing',                        hint: 'Debit notes & risk notes' },
+    { id: 'claim', label: 'Claims',                          hint: 'One policy, many claims' },
+    { id: 'acct',  label: 'Accounts / GL',                    hint: 'Receipts, payments, journal' }
+  ];
+
+  const TABLES = [
+    { id: 'companies', lane: 'sys', fields: [
+      { name: 'id', pk: true }, { name: 'name' }, { name: 'fiscal_year_start' },
+      { name: 'fiscal_year_end' }, { name: 'default_currency_id', fk: 'currencies' }
+    ]},
+    { id: 'branches', lane: 'sys', fields: [
+      { name: 'id', pk: true }, { name: 'company_id', fk: 'companies' }, { name: 'code' }, { name: 'name' }
+    ]},
+    { id: 'user_roles', lane: 'sys', fields: [
+      { name: 'id', pk: true }, { name: 'name' }
+    ]},
+    { id: 'users', lane: 'sys', fields: [
+      { name: 'id', pk: true }, { name: 'username' }, { name: 'full_name' },
+      { name: 'role_id', fk: 'user_roles' }, { name: 'is_active' }
+    ]},
+    { id: 'audit_log', lane: 'sys', fields: [
+      { name: 'id', pk: true }, { name: 'table_name' }, { name: 'action' },
+      { name: 'changed_by', fk: 'users' }, { name: 'changed_at' }
+    ], more: 3 },
+
+    { id: 'business_lines', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'name' }] },
+    { id: 'policy_status', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'code' }, { name: 'name' }] },
+    { id: 'cover_types', lane: 'ref', fields: [
+      { name: 'id', pk: true }, { name: 'code' }, { name: 'name' }, { name: 'business_line_id', fk: 'business_lines' }
+    ]},
+    { id: 'vehicle_makes', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'name' }] },
+    { id: 'vehicle_bodies', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'name' }] },
+    { id: 'documents', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'name' }] },
+    { id: 'claim_categories', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'name' }] },
+    { id: 'currencies', lane: 'ref', fields: [{ name: 'id', pk: true }, { name: 'code' }, { name: 'name' }] },
+
+    { id: 'clients', lane: 'party', fields: [
+      { name: 'id', pk: true }, { name: 'client_name' }, { name: 'category' }, { name: 'pin' },
+      { name: 'branch_id', fk: 'branches' }, { name: 'introduced_by_agent_id', fk: 'agents' },
+      { name: 'preferred_insurer_id', fk: 'insurers' }
+    ], more: 27 },
+    { id: 'insurers', lane: 'party', fields: [
+      { name: 'id', pk: true }, { name: 'name' }, { name: 'short_name' }, { name: 'pin' },
+      { name: 'telephone' }, { name: 'email' }
+    ], more: 14 },
+    { id: 'agents', lane: 'party', fields: [
+      { name: 'id', pk: true }, { name: 'name' }, { name: 'agent_code' }, { name: 'category' }
+    ], more: 14 },
+    { id: 'agent_commission_rates', lane: 'party', fields: [
+      { name: 'id', pk: true }, { name: 'agent_id', fk: 'agents' }, { name: 'risk_code', fk: 'risk_classes' },
+      { name: 'agent_comm_pct' }, { name: 'mgmt_fee_pct' }
+    ]},
+
+    { id: 'risk_classes', lane: 'risk', fields: [
+      { name: 'risk_code', pk: true }, { name: 'description' }, { name: 'short_name' },
+      { name: 'business_line_id', fk: 'business_lines' }, { name: 'broker_comm_rate' }
+    ], more: 9 },
+    { id: 'risk_class_memos', lane: 'risk', fields: [
+      { name: 'id', pk: true }, { name: 'risk_code', fk: 'risk_classes' }, { name: 'memo_name' },
+      { name: 'memo_text' }, { name: 'is_selected' }
+    ]},
+    { id: 'risk_class_grid_config', lane: 'risk', fields: [
+      { name: 'risk_code', pk: true, fk: 'risk_classes' }, { name: 'no_of_interest_sum_grid_cols' }, { name: 'column1_label' }
+    ], more: 12 },
+    { id: 'risk_class_premium_schedule', lane: 'risk', fields: [
+      { name: 'id', pk: true }, { name: 'risk_code', fk: 'risk_classes' }, { name: 'charge_type' },
+      { name: 'rate_pct' }, { name: 'free_limit' }
+    ], more: 4 },
+    { id: 'risk_clauses', lane: 'risk', fields: [
+      { name: 'clause_code', pk: true }, { name: 'risk_code', fk: 'risk_classes' },
+      { name: 'clause_name' }, { name: 'clause_description' }
+    ]},
+    { id: 'risk_class_documents', lane: 'risk', fields: [
+      { name: 'risk_code', pk: true, fk: 'risk_classes' }, { name: 'document_id', pk: true, fk: 'documents' }
+    ]},
+
+    { id: 'policies', lane: 'uw', fields: [
+      { name: 'id', pk: true }, { name: 'file_ref_no' }, { name: 'policy_no' },
+      { name: 'business_line_id', fk: 'business_lines' }, { name: 'client_id', fk: 'clients' },
+      { name: 'agent_id', fk: 'agents' }, { name: 'risk_code', fk: 'risk_classes' },
+      { name: 'cover_type_id', fk: 'cover_types' }, { name: 'insurer_id', fk: 'insurers' },
+      { name: 'branch_id', fk: 'branches' }, { name: 'policy_status_id', fk: 'policy_status' },
+      { name: 'commencement_date' }, { name: 'expiry_date' }
+    ], more: 10 },
+    { id: 'motor_policy_details', lane: 'uw', fields: [
+      { name: 'policy_id', pk: true, fk: 'policies' }, { name: 'vehicle_reg_no' },
+      { name: 'vehicle_make_id', fk: 'vehicle_makes' }, { name: 'vehicle_body_id', fk: 'vehicle_bodies' }
+    ], more: 5 },
+    { id: 'sub_policies', lane: 'uw', fields: [
+      { name: 'id', pk: true }, { name: 'policy_id', fk: 'policies' }, { name: 'sub_policy_name' }, { name: 'total_due' }
+    ], more: 9 },
+    { id: 'sum_insured_items', lane: 'uw', fields: [
+      { name: 'id', pk: true }, { name: 'policy_id', fk: 'policies' }, { name: 'item_no' },
+      { name: 'description' }, { name: 'amount' }
+    ]},
+    { id: 'policy_risk_memos', lane: 'uw', fields: [
+      { name: 'id', pk: true }, { name: 'policy_id', fk: 'policies' }, { name: 'memo_name' }, { name: 'memo_text' }
+    ]},
+    { id: 'quotations', lane: 'uw', fields: [
+      { name: 'id', pk: true }, { name: 'quotation_no' }, { name: 'client_id', fk: 'clients' },
+      { name: 'risk_code', fk: 'risk_classes' }, { name: 'insurer_id', fk: 'insurers' }, { name: 'premium' }
+    ], more: 3 },
+
+    { id: 'debit_notes', lane: 'bill', fields: [
+      { name: 'id', pk: true }, { name: 'dn_no' }, { name: 'policy_id', fk: 'policies' },
+      { name: 'business_type' }, { name: 'currency_id', fk: 'currencies' }, { name: 'gross_premium' },
+      { name: 'stamp_duty' }, { name: 'total_due' }
+    ], more: 29 },
+    { id: 'debit_note_premium_lines', lane: 'bill', fields: [
+      { name: 'id', pk: true }, { name: 'debit_note_id', fk: 'debit_notes' }, { name: 'charge_type' }, { name: 'premium' }
+    ], more: 5 },
+    { id: 'risk_notes', lane: 'bill', fields: [
+      { name: 'id', pk: true }, { name: 'risk_note_no' }, { name: 'debit_note_id', fk: 'debit_notes' },
+      { name: 'policy_id', fk: 'policies' }, { name: 'total_premium_due' }
+    ], more: 4 },
+    { id: 'risk_note_clauses', lane: 'bill', fields: [
+      { name: 'id', pk: true }, { name: 'risk_note_id', fk: 'risk_notes' }, { name: 'clause_text' }, { name: 'sort_order' }
+    ]},
+
+    { id: 'claims', lane: 'claim', fields: [
+      { name: 'id', pk: true }, { name: 'broker_claim_no' }, { name: 'policy_id', fk: 'policies' },
+      { name: 'client_id', fk: 'clients' }, { name: 'insurer_id', fk: 'insurers' },
+      { name: 'risk_code', fk: 'risk_classes' }, { name: 'claim_category_id', fk: 'claim_categories' },
+      { name: 'claimed_amount' }, { name: 'settled_amount' }
+    ], more: 11 },
+    { id: 'motor_claim_details', lane: 'claim', fields: [
+      { name: 'claim_id', pk: true, fk: 'claims' }, { name: 'vehicle_reg_no' },
+      { name: 'is_written_off' }, { name: 'is_theft' }, { name: 'date_of_loss' }
+    ], more: 11 },
+    { id: 'marine_claim_details', lane: 'claim', fields: [
+      { name: 'claim_id', pk: true, fk: 'claims' }, { name: 'sub_policy_id', fk: 'sub_policies' },
+      { name: 'status' }, { name: 'settlement_reference' }
+    ], more: 20 },
+    { id: 'misc_claim_details', lane: 'claim', fields: [
+      { name: 'claim_id', pk: true, fk: 'claims' }, { name: 'where_loss_occurred' }, { name: 'status' }
+    ], more: 8 },
+    { id: 'wiba_claim_details', lane: 'claim', fields: [
+      { name: 'claim_id', pk: true, fk: 'claims' }, { name: 'injury_to' }, { name: 'date_of_injury' },
+      { name: 'medical_amount' }, { name: 'wc_amount' }, { name: 'case_no' }
+    ]},
+    { id: 'medical_claim_details', lane: 'claim', note: 'unconfirmed', fields: [
+      { name: 'claim_id', pk: true, fk: 'claims' }, { name: 'patient_name' },
+      { name: 'date_of_treatment' }, { name: 'hospital_name' }, { name: 'medical_amount' }
+    ]},
+    { id: 'claim_documents', lane: 'claim', fields: [
+      { name: 'id', pk: true }, { name: 'claim_id', fk: 'claims' }, { name: 'document_id', fk: 'documents' },
+      { name: 'is_received' }, { name: 'receipt_date' }
+    ]},
+    { id: 'claim_co_insurers', lane: 'claim', fields: [
+      { name: 'id', pk: true }, { name: 'claim_id', fk: 'claims' }, { name: 'insurer_id', fk: 'insurers' },
+      { name: 'share_pct' }, { name: 'claimed_amount' }
+    ]},
+    { id: 'claim_communications', lane: 'claim', fields: [
+      { name: 'id', pk: true }, { name: 'claim_id', fk: 'claims' }, { name: 'our_letter_ref_no' },
+      { name: 'prepared_by', fk: 'users' }, { name: 'subject' }
+    ], more: 8 },
+    { id: 'general_communications', lane: 'claim', fields: [
+      { name: 'id', pk: true }, { name: 'letter_ref_no' }, { name: 'policy_id', fk: 'policies' },
+      { name: 'client_id', fk: 'clients' }, { name: 'insurer_id', fk: 'insurers' },
+      { name: 'prepared_by', fk: 'users' }, { name: 'letter_type' }
+    ], more: 3 },
+
+    { id: 'ledger_accounts', lane: 'acct', fields: [
+      { name: 'id', pk: true }, { name: 'code' }, { name: 'name' }, { name: 'account_type' }, { name: 'opening_balance' }
+    ]},
+    { id: 'vouchers', lane: 'acct', fields: [
+      { name: 'id', pk: true }, { name: 'voucher_type' }, { name: 'ledger_account_id', fk: 'ledger_accounts' }, { name: 'amount' }
+    ], more: 3 },
+    { id: 'voucher_allocations', lane: 'acct', fields: [
+      { name: 'id', pk: true }, { name: 'voucher_id', fk: 'vouchers' }, { name: 'debit_note_id', fk: 'debit_notes' }, { name: 'allocated_amount' }
+    ]}
+  ];
+
+  // ---- derive edges from fk fields ----
+  const EDGES = [];
+  TABLES.forEach(t => t.fields.forEach(f => { if (f.fk) EDGES.push({ from: t.id, to: f.fk }); }));
+
+  // ---- render lanes + cards ----
+  const canvas = document.getElementById('canvas');
+  const laneBodies = {};
+  LANES.forEach(lane => {
+    const laneEl = document.createElement('div');
+    laneEl.className = 'lane';
+    laneEl.dataset.lane = lane.id;
+    const count = TABLES.filter(t => t.lane === lane.id).length;
+    laneEl.innerHTML =
+      '<div class="lane__head">' + lane.label + '<small>' + count + '</small></div>' +
+      '<div class="lane__hint">' + lane.hint + '</div>';
+    canvas.appendChild(laneEl);
+    laneBodies[lane.id] = laneEl;
+  });
+
+  TABLES.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'card' + (t.note ? ' inferred' : '');
+    card.id = 't-' + t.id;
+    card.dataset.id = t.id;
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-pressed', 'false');
+
+    let fieldsHtml = '';
+    t.fields.forEach(f => {
+      const cls = 'f' + (f.pk ? ' f--pk' : '') + (f.fk ? ' f--fk' : '');
+      const mark = f.pk && f.fk ? '&#9670;' : f.pk ? '&#9679;' : f.fk ? '&#8594;' : '';
+      fieldsHtml += '<div class="' + cls + '"><span class="f__mark">' + mark + '</span><span class="f__name">' +
+        f.name + '</span>' + (f.fk ? '<span class="f__target">' + f.fk + '</span>' : '') + '</div>';
+    });
+    if (t.more) {
+      fieldsHtml += '<div class="f f--more"><span class="f__mark"></span><span class="f__name">+' + t.more + ' more</span></div>';
+    }
+
+    card.innerHTML =
+      '<div class="card__head">' + t.id + (t.note ? '<span class="card__tag">' + t.note + '</span>' : '') + '</div>' +
+      '<div class="card__fields">' + fieldsHtml + '</div>';
+
+    laneBodies[t.lane].appendChild(card);
+  });
+
+  // ---- draw edges ----
+  const svg = document.getElementById('edges');
+  const scrollWrap = document.getElementById('scrollWrap');
+
+  function rectOf(el) {
+    const r = el.getBoundingClientRect();
+    const c = canvas.getBoundingClientRect();
+    return { left: r.left - c.left, top: r.top - c.top, width: r.width, height: r.height,
+             right: r.left - c.left + r.width, bottom: r.top - c.top + r.height,
+             centerX: r.left - c.left + r.width / 2, centerY: r.top - c.top + r.height / 2 };
+  }
+
+  function drawEdges() {
+    while (svg.childNodes.length > 1) svg.removeChild(svg.lastChild); // keep <defs>
+    const cRect = canvas.getBoundingClientRect();
+    svg.setAttribute('width', cRect.width);
+    svg.setAttribute('height', cRect.height);
+
+    EDGES.forEach(e => {
+      const fromEl = document.getElementById('t-' + e.from);
+      const toEl = document.getElementById('t-' + e.to);
+      if (!fromEl || !toEl) return;
+      const a = rectOf(fromEl), b = rectOf(toEl);
+      let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+
+      if (Math.abs(a.centerX - b.centerX) < 4) {
+        // same lane: loop out the left side
+        x1 = a.left; y1 = a.centerY; x2 = b.left; y2 = b.centerY;
+        const bulge = Math.min(a.left, b.left) - 46;
+        c1x = bulge; c1y = y1; c2x = bulge; c2y = y2;
+      } else if (a.centerX < b.centerX) {
+        x1 = a.right; y1 = a.centerY; x2 = b.left; y2 = b.centerY;
+        const dx = (x2 - x1) * 0.45;
+        c1x = x1 + dx; c1y = y1; c2x = x2 - dx; c2y = y2;
+      } else {
+        x1 = a.left; y1 = a.centerY; x2 = b.right; y2 = b.centerY;
+        const dx = (x1 - x2) * 0.45;
+        c1x = x1 - dx; c1y = y1; c2x = x2 + dx; c2y = y2;
+      }
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M ' + x1 + ',' + y1 + ' C ' + c1x + ',' + c1y + ' ' + c2x + ',' + c2y + ' ' + x2 + ',' + y2);
+      path.setAttribute('class', 'edge');
+      path.dataset.from = e.from;
+      path.dataset.to = e.to;
+      svg.appendChild(path);
+    });
+  }
+
+  // ---- hover / pin interaction ----
+  let pinned = null;
+
+  function clearHighlight() {
+    document.querySelectorAll('.card').forEach(c => { c.classList.remove('active', 'dim'); c.setAttribute('aria-pressed', 'false'); });
+    document.querySelectorAll('.edge').forEach(el => el.classList.remove('active', 'dim'));
+  }
+
+  function highlight(id) {
+    clearHighlight();
+    const related = new Set([id]);
+    EDGES.forEach(e => { if (e.from === id) related.add(e.to); if (e.to === id) related.add(e.from); });
+    document.querySelectorAll('.card').forEach(c => {
+      if (related.has(c.dataset.id)) { c.classList.add('active'); if (c.dataset.id === id) c.setAttribute('aria-pressed', 'true'); }
+      else c.classList.add('dim');
+    });
+    document.querySelectorAll('.edge').forEach(el => {
+      if (el.dataset.from === id || el.dataset.to === id) el.classList.add('active');
+      else el.classList.add('dim');
+    });
+  }
+
+  document.querySelectorAll('.card').forEach(card => {
+    const id = card.dataset.id;
+    card.addEventListener('mouseenter', () => { if (!pinned) highlight(id); });
+    card.addEventListener('mouseleave', () => { if (!pinned) clearHighlight(); });
+    card.addEventListener('click', (evt) => {
+      evt.stopPropagation();
+      pinned = pinned === id ? null : id;
+      if (pinned) highlight(pinned); else clearHighlight();
+    });
+    card.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Enter' || evt.key === ' ') { evt.preventDefault(); card.click(); }
+    });
+  });
+  scrollWrap.addEventListener('click', () => { pinned = null; clearHighlight(); });
+  document.addEventListener('keydown', (evt) => { if (evt.key === 'Escape') { pinned = null; clearHighlight(); } });
+
+  drawEdges();
+  window.addEventListener('resize', drawEdges);
+</script>

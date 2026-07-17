@@ -1,0 +1,16 @@
+# dependencies / build
+**/node_modules/
+**/.next/
+**/out/
+**/build/
+**/dist/
+
+# secrets & env — never commit
+**/.env
+**/.env.*
+!**/.env.example
+
+# logs / os
+**/*.log
+**/.devserver.log
+**/.DS_Store

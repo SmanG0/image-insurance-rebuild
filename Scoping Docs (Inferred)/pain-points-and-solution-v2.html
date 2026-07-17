@@ -1,0 +1,503 @@
+<title>Image Insurance Brokers: Built on Snowflake</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #F6FAFC;
+    --ink: #16232E;
+    --muted: #5B6B78;
+    --line: rgba(22,35,46,0.10);
+    --line-strong: rgba(22,35,46,0.16);
+    --accent: #1E9BD7;
+    --accent-deep: #0B6FA1;
+    --accent-tint: rgba(30,155,215,0.07);
+    --accent-tint-strong: rgba(30,155,215,0.13);
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', 'Roboto Mono', monospace;
+  }
+  :root[data-theme="dark"],
+  :root[data-theme="light"] {
+    --bg: #FFFFFF; --surface: #F6FAFC; --ink: #16232E; --muted: #5B6B78;
+    --line: rgba(22,35,46,0.10); --line-strong: rgba(22,35,46,0.16);
+    --accent: #1E9BD7; --accent-deep: #0B6FA1;
+    --accent-tint: rgba(30,155,215,0.07); --accent-tint-strong: rgba(30,155,215,0.13);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-sans); padding: 56px 24px 90px;
+  }
+  .page { max-width: 1080px; margin: 0 auto; }
+
+  .icon { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent-deep); margin: 0 0 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .eyebrow::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+    background: var(--accent); transform: rotate(45deg);
+  }
+  h1 {
+    font-weight: 650; font-size: 2rem; line-height: 1.18; margin: 0 0 16px; letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .lede {
+    font-size: 1rem; line-height: 1.65; color: var(--muted); max-width: 66ch; margin: 0 0 44px;
+  }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- overview flow diagram ---- */
+  .flow { margin: 0 0 60px; }
+  .flow__top { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
+  .flow__node { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 168px; }
+  .flow__node .badge {
+    width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--accent-tint-strong); border: 1px solid var(--accent); color: var(--accent-deep);
+  }
+  .flow__node .badge .icon { width: 26px; height: 26px; }
+  .flow__node .title { font-weight: 600; font-size: 0.88rem; text-align: center; }
+  .flow__node .sub { font-size: 0.72rem; color: var(--muted); text-align: center; line-height: 1.4; }
+  .flow__arrow-h { color: var(--line-strong); flex: 0 0 auto; }
+  .flow__arrow-h .icon { width: 32px; height: 16px; color: var(--muted); }
+  .flow__stem { display: flex; justify-content: center; margin: 6px 0; }
+  .flow__stem .icon { width: 16px; height: 28px; color: var(--muted); }
+  .flow__bottom {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    padding-top: 20px; border-top: 1px dashed var(--line-strong);
+  }
+  .flow__out { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .flow__out .badge {
+    width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--line-strong); color: var(--accent-deep);
+  }
+  .flow__out .badge .icon { width: 20px; height: 20px; }
+  .flow__out .title { font-weight: 600; font-size: 0.8rem; }
+  .flow__out .sub { font-size: 0.68rem; color: var(--muted); line-height: 1.4; }
+
+  /* ---- entries ---- */
+  .tier-header {
+    grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    padding: 6px 0 14px; margin-top: 36px; border-bottom: 2px solid var(--ink);
+  }
+  .tier-header:first-of-type { margin-top: 0; }
+  .tier-header__label {
+    font-family: var(--font-mono); font-size: 0.76rem; letter-spacing: 0.09em; text-transform: uppercase;
+    font-weight: 700; color: var(--ink);
+  }
+  .tier-header__note { font-size: 0.8rem; color: var(--muted); }
+  .entries { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 44px; align-items: stretch; }
+  .entry {
+    display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
+    padding: 26px 0; border-bottom: 1px solid var(--line);
+  }
+  .entry__head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .entry__num { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); flex: 0 0 auto; }
+  .entry.priority {
+    background: var(--accent-tint); border-radius: 10px; padding: 22px 20px; margin: 4px 0;
+    border-bottom: none;
+  }
+  .rowicon {
+    width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--line-strong); color: var(--accent-deep); flex: 0 0 auto;
+  }
+  .rowicon .icon { width: 17px; height: 17px; }
+  .entry .tag {
+    display: block; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin: 0;
+  }
+  .entry__head .tag { margin: 0; font-size: 0.78rem; color: var(--ink); font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .entry .tag.fix { color: var(--accent-deep); margin: 18px 0 8px; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.66rem; }
+  .entry p.body-text { margin: 0; font-size: 0.88rem; line-height: 1.6; color: var(--ink); }
+  .entry p.body-text strong { color: var(--accent-deep); font-weight: 700; }
+
+  .mini-flow { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 16px; }
+  .mini-node {
+    width: 32px; height: 32px; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center;
+    justify-content: center; background: var(--surface); border: 1px solid var(--line-strong); color: var(--accent-deep);
+  }
+  .mini-node .icon { width: 16px; height: 16px; }
+  .mini-node.hub { background: var(--accent-tint-strong); border-color: var(--accent); }
+  .mini-arrow { width: 18px; height: 9px; color: var(--line-strong); flex: 0 0 auto; }
+
+  /* ---- next steps ---- */
+  .next { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line-strong); }
+  .next h2 { font-size: 0.98rem; font-weight: 650; margin: 0 0 16px; }
+  .next ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .next li { display: flex; gap: 12px; font-size: 0.88rem; line-height: 1.55; }
+  .next li::before {
+    content: ""; flex: 0 0 auto; width: 7px; height: 7px; margin-top: 7px; border-radius: 2px;
+    background: var(--accent); transform: rotate(45deg);
+  }
+  .impl-link {
+    margin-top: 28px; display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.86rem; font-weight: 600; color: var(--accent-deep); text-decoration: none;
+    border-bottom: 1px solid var(--accent); padding-bottom: 2px;
+  }
+  .impl-link .icon { width: 16px; height: 16px; }
+  .impl-link:hover { color: var(--ink); border-color: var(--ink); }
+
+  @media (max-width: 760px) {
+    .entries { grid-template-columns: 1fr; }
+    .flow__bottom { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+
+<svg style="position:absolute; width:0; height:0" aria-hidden="true">
+  <defs>
+    <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>
+    </symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11"/>
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5L12 13l8.5-6.5"/>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7a1 1 0 0 1 1-1h5.2l1.8 2H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7z"/>
+    </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="13" rx="1.2"/><path d="M8.5 20.5h7M12 17v3.5"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l7 3.2v5.3c0 4.6-3 7.7-7 9-4-1.3-7-4.4-7-9V6.2L12 3z"/>
+    </symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3" width="16" height="18" rx="1.2"/><path d="M7.5 8h9M7.5 12h9M7.5 16h5.5"/>
+    </symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20l1-4.2L15.8 5.9l3.2 3.2L8.1 20H4z"/><path d="M14 7.5l3.5 3.5"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 2L4 14h6l-1 8 9-12h-6z"/>
+    </symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20V10M10 20V4M16 20v7M4 20h16"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="10" cy="10" r="6.5"/><path d="M14.7 14.7L20 20"/>
+    </symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 8h27M22 2l7 6-7 6"/>
+    </symbol>
+    <symbol id="i-arrow-d" viewBox="0 0 16 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 1v22M2 17l6 7 6-7"/>
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 6h4a4 4 0 0 1 0 8h-4M11 18H7a4 4 0 0 1 0-8h4M8 12h8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <p class="eyebrow">Image Insurance Brokers &middot; Automation &amp; AI layer on Snowflake</p>
+  <h1>The same nine fixes, running on Snowflake</h1>
+  <div class="flow">
+    <div class="flow__top">
+      <div class="flow__node">
+        <div class="badge"><svg class="icon"><use href="#i-db"/></svg></div>
+        <div class="title">Smart Insure</div>
+        <div class="sub">SQL Server, read&#8209;only</div>
+      </div>
+      <div class="flow__arrow-h"><svg class="icon"><use href="#i-arrow-r"/></svg></div>
+      <div class="flow__node">
+        <div class="badge"><svg class="icon"><use href="#i-snow"/></svg></div>
+        <div class="title">Snowflake</div>
+        <div class="sub">Unified source of truth</div>
+      </div>
+    </div>
+    <div class="flow__stem"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+    <div class="flow__bottom">
+      <div class="flow__out">
+        <div class="badge"><svg class="icon"><use href="#i-mail"/></svg></div>
+        <div class="title">Reminders &amp; sends</div>
+        <div class="sub">automatic, not manual</div>
+      </div>
+      <div class="flow__out">
+        <div class="badge"><svg class="icon"><use href="#i-folder"/></svg></div>
+        <div class="title">Document vault</div>
+        <div class="sub">bundled &amp; digitized</div>
+      </div>
+      <div class="flow__out">
+        <div class="badge"><svg class="icon"><use href="#i-monitor"/></svg></div>
+        <div class="title">Staff dashboard</div>
+        <div class="sub">one clean view</div>
+      </div>
+      <div class="flow__out">
+        <div class="badge"><svg class="icon"><use href="#i-shield"/></svg></div>
+        <div class="title">Audit trail</div>
+        <div class="sub">permanent record</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="entries">
+
+    <div class="tier-header">
+      <span class="tier-header__label">Confirmed in the walkthrough</span>
+      <span class="tier-header__note">directly raised in the requirements session</span>
+    </div>
+
+    <div class="entry priority">
+      <div class="entry__head">
+        <span class="entry__num">01</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-folder"/></svg></div>
+        <p class="tag">Manual renewal packets</p>
+      </div>
+      <p class="body-text">Every renewal requires <strong>separately retrieving</strong> the risk note,
+          debit note, premium schedule, and invitation letter, since none are stored together. Each document
+          is gathered, printed, then physically scanned and assembled before it can be sent. A client with
+          five policies means repeating this process <strong>five times over</strong>, and each hour of
+          delay is time the client does not have to review or settle payment <strong>before cover
+          lapses</strong>.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">The data behind all four documents already exists in the system. Once
+          consolidated in <strong>one unified place</strong>, each document is generated from a template
+          built to match the existing risk note, debit note, and invitation letter exactly, then
+          <strong>populated automatically</strong> with the correct figures for that renewal and delivered
+          as <strong>a single folder</strong>. Manual document compilation becomes <strong>an
+          already-completed folder ready to send</strong>, in the same format clients already
+          recognize.</p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-sheet"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-folder"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry priority">
+      <div class="entry__head">
+        <span class="entry__num">02</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-mail"/></svg></div>
+        <p class="tag">No renewal reminders</p>
+      </div>
+      <p class="body-text">Renewal work is driven by a monthly list that staff review manually, calling
+          clients individually as each expiry approaches. <strong>No automatic backstop exists</strong>
+          behind that list, so a renewal only gets attention once someone works through it by hand. A missed
+          or delayed pass through the list means a client's cover <strong>lapses without notice</strong>,
+          exposing the business to compliance and retention risk.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">Every expiry date is tracked within the same unified system, which checks
+          <strong>automatically each night</strong> and issues reminders without relying on the monthly list
+          being reviewed in time. Staff receive a daily summary in place of the manual review.
+          <strong>No one needs to remember to check.</strong></p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-clock"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-mail"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry priority">
+      <div class="entry__head">
+        <span class="entry__num">03</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-sheet"/></svg></div>
+        <p class="tag">Excel-to-system re-entry</p>
+      </div>
+      <p class="body-text">Quotes are prepared in a spreadsheet, approved outside the system, then
+          <strong>manually re-entered</strong> into the policy record. This re-entry step adds no value and
+          introduces risk: a <strong>transposed figure</strong> can leave the policy record inconsistent
+          with what was quoted and approved, often undetected until a claim exposes the discrepancy.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">Quote data is staged and validated within the unified system as soon as it is
+          approved. Staff still enter it into the policy record directly, since the platform does not write
+          into Smart Insure, but they are now <strong>transcribing figures that are already correct</strong>
+          rather than deriving and checking them by hand. What remains is <strong>a short, low-risk
+          confirmation step</strong>, not the reconciliation exercise it is today.</p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-sheet"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-monitor"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry priority">
+      <div class="entry__head">
+        <span class="entry__num">04</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-sheet"/></svg></div>
+        <p class="tag">Manual client emails</p>
+      </div>
+      <p class="body-text">The renewal invitation letter is <strong>drafted, converted to PDF, and sent
+          individually</strong> to each client today, alongside a phone call as part of the same follow-up.
+          Every payment confirmation, policy issuance notice, and claim update follows the same pattern:
+          <strong>identified and drafted by hand</strong>, with no mechanism that triggers correspondence on
+          its own.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">Once policy and claim events are captured in the unified system, correspondence
+          is generated <strong>the moment an event occurs</strong>, a renewal notice, a payment, a status
+          change, without manual drafting. <strong>No one needs to notice the event for the client to be
+          informed.</strong></p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-sheet"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-mail"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry priority">
+      <div class="entry__head">
+        <span class="entry__num">05</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-sheet"/></svg></div>
+        <p class="tag">No self-service claim intake</p>
+      </div>
+      <p class="body-text">Reporting a claim requires <strong>calling or emailing the office
+          directly</strong>, and clients rarely provide everything needed in that first contact. Staff are
+          left <strong>chasing missing details and documents afterward</strong>, one client at a time, before
+          a claim can actually be registered.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">A client-facing form <strong>validates as it's completed</strong>, requiring the
+          necessary information and documents before it can be submitted at all. What arrives in Snowflake is
+          already a <strong>complete, staged claim ready for staff review</strong>, rather than a partial
+          report that needs following up.</p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-sheet"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-folder"/></svg></div>
+    </div>
+    </div>
+
+    <div class="tier-header">
+      <span class="tier-header__label">Proposed opportunities</span>
+      <span class="tier-header__note">extensions of the workflow shown, not yet explicitly requested</span>
+    </div>
+
+    <div class="entry">
+      <div class="entry__head">
+        <span class="entry__num">06</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-mail"/></svg></div>
+        <p class="tag">Daily agent email digest</p>
+      </div>
+      <p class="body-text">Agents start each day without a single consolidated view of what needs their
+          attention. Seeing what's renewing, which claims are in progress, and which documents are
+          outstanding means <strong>checking several screens separately</strong>, so the day's priorities
+          aren't clear until someone pieces them together by hand.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">Every morning, before the day starts, each agent receives an automated email
+          <strong>summarizing their own queue</strong>, renewals due, claims in progress, documents
+          outstanding, generated directly from the unified data. <strong>No one has to assemble their own
+          starting point.</strong></p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-clock"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-mail"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry">
+      <div class="entry__head">
+        <span class="entry__num">07</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-chart"/></svg></div>
+        <p class="tag">CEO dashboard</p>
+      </div>
+      <p class="body-text">Ownership and leadership have <strong>no single view</strong> of how the
+          business is performing, overall premium written, renewal rates, claims ratios, commission earned,
+          across the whole book. Producing that picture today means <strong>manually combining several of
+          the reports above</strong> by hand, so it happens rarely and is already out of date by the time
+          it's assembled.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">A dedicated executive dashboard sits on top of the same unified data, surfacing
+          <strong>the handful of figures leadership actually tracks</strong>, updated automatically rather
+          than assembled by hand. What was an occasional manual exercise becomes <strong>a live view,
+          current the moment it's opened</strong>. The time previously spent preparing and reviewing that
+          picture is <strong>freed up entirely</strong>, leaving leadership to spend it on decisions rather
+          than compiling the numbers behind them.</p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-db"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-chart"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry">
+      <div class="entry__head">
+        <span class="entry__num">08</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-sheet"/></svg></div>
+        <p class="tag">Reports automation</p>
+      </div>
+      <p class="body-text">Beyond renewals, the business relies on roughly thirty distinct reports,
+          client portfolios, commission statements, ageing schedules, and more, each of
+          which must be <strong>configured and run manually</strong> by a staff member who knows the correct
+          filters. That knowledge is <strong>held by a small number of people</strong>, so reporting only
+          happens when someone has time to produce it.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">Each report becomes a <strong>scheduled query against the unified data</strong>,
+          generated automatically and delivered on a set cadence, daily, weekly, or monthly, without anyone
+          opening the system to configure it by hand. Reporting shifts from <strong>an occasional manual
+          task to a standing, always-current output</strong>. Renewal and portfolio reports are
+          straightforward to automate on data already validated elsewhere in this plan; the
+          <strong>accounting-side reports</strong> (ledger, reconciliation, outstanding balances) draw on a
+          part of Smart Insure's data that has had less direct validation so far, and should be
+          <strong>confirmed against the real system before being automated</strong>.</p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-clock"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-sheet"/></svg></div>
+    </div>
+    </div>
+
+    <div class="entry">
+      <div class="entry__head">
+        <span class="entry__num">09</span>
+        <div class="rowicon"><svg class="icon"><use href="#i-shield"/></svg></div>
+        <p class="tag">Purgeable audit log</p>
+      </div>
+      <p class="body-text">There is <strong>no reliable visibility</strong> into who changed or created
+          what, or when. The existing audit log can be purged by an administrator, so any record of activity
+          is only as trustworthy as an assumption that <strong>it was never cleared</strong>, which is not a
+          meaningful record if an issue ever needs to be investigated.</p>
+      <p class="tag fix">The fix</p>
+      <p class="body-text">Every action taken within the new unified system, approving a quote, flagging a
+          duplicate, editing a clause, is captured in <strong>permanent, auditable history</strong> that no
+          one, including an administrator, is able to delete or alter. That covers all activity going
+          forward as work increasingly happens in the new system, and it preserves whatever change history
+          Smart Insure's own database already records, rather than relying on Smart Insure's purgeable log
+          as the only copy. It does not retroactively fix that log inside Smart Insure itself, which
+          <strong>remains a separate question</strong> to confirm directly against the source system.</p>
+      <div class="mini-flow">
+          <div class="mini-node"><svg class="icon"><use href="#i-db"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node hub"><svg class="icon"><use href="#i-snow"/></svg></div>
+          <svg class="mini-arrow"><use href="#i-arrow-r"/></svg>
+          <div class="mini-node"><svg class="icon"><use href="#i-shield"/></svg></div>
+    </div>
+    </div>
+
+  </div>
+
+  <div class="next">
+    <h2>Next steps, 0 &#8594; 1</h2>
+    <ul>
+      <li>Confirm read-only network access to the Smart Insure SQL Server, and that nothing in the vendor
+        contract blocks it.</li>
+      <li>Connect that data into Snowflake as a live, read-only copy. Nothing about Smart Insure itself
+        changes.</li>
+      <li>Build and prove out one automation end to end (renewal reminders) before touching anything
+        else.</li>
+      <li>Use that as the template for the rest.</li>
+    </ul>
+    <a class="impl-link" href="implementation.html">
+      <svg class="icon"><use href="#i-link"/></svg> Implementation
+    </a>
+  </div>
+</div>

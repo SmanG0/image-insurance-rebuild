@@ -1,0 +1,913 @@
+<title>Implementation: Image Insurance Brokers on Snowflake</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #F6FAFC;
+    --ink: #16232E;
+    --muted: #5B6B78;
+    --line: rgba(22,35,46,0.10);
+    --line-strong: rgba(22,35,46,0.16);
+    --accent: #1E9BD7;
+    --accent-deep: #0B6FA1;
+    --accent-tint: rgba(30,155,215,0.07);
+    --accent-tint-strong: rgba(30,155,215,0.13);
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', 'Roboto Mono', monospace;
+  }
+  :root[data-theme="dark"],
+  :root[data-theme="light"] {
+    --bg: #FFFFFF; --surface: #F6FAFC; --ink: #16232E; --muted: #5B6B78;
+    --line: rgba(22,35,46,0.10); --line-strong: rgba(22,35,46,0.16);
+    --accent: #1E9BD7; --accent-deep: #0B6FA1;
+    --accent-tint: rgba(30,155,215,0.07); --accent-tint-strong: rgba(30,155,215,0.13);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-sans); padding: 48px 24px 100px;
+  }
+  .page { max-width: 900px; margin: 0 auto; }
+  .icon { width: 18px; height: 18px; display: block; flex: 0 0 auto; }
+
+  .back {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600;
+    color: var(--muted); text-decoration: none; margin-bottom: 28px;
+  }
+  .back:hover { color: var(--accent-deep); }
+  .back .icon { width: 14px; height: 14px; transform: rotate(180deg); }
+
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent-deep); margin: 0 0 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .eyebrow::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+    background: var(--accent); transform: rotate(45deg);
+  }
+  h1 {
+    font-weight: 650; font-size: 1.9rem; line-height: 1.2; margin: 0 0 14px; letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .lede { font-size: 0.96rem; line-height: 1.65; color: var(--muted); max-width: 68ch; margin: 0 0 32px; }
+
+  /* table of contents */
+  nav.toc {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    padding: 20px 24px; margin-bottom: 56px;
+  }
+  nav.toc p {
+    font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 12px;
+  }
+  nav.toc ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 28px; }
+  nav.toc li { font-size: 0.84rem; margin-bottom: 8px; break-inside: avoid; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent-deep); }
+  nav.toc .n { font-family: var(--font-mono); color: var(--accent-deep); margin-right: 8px; }
+
+  h2 {
+    font-size: 1.15rem; font-weight: 650; margin: 0 0 8px; letter-spacing: -0.01em; scroll-margin-top: 20px;
+  }
+  .section-kicker {
+    font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent-deep); margin: 0 0 6px;
+  }
+  h2 + p.intro { color: var(--muted); font-size: 0.9rem; line-height: 1.6; max-width: 68ch; margin: 0 0 24px; }
+  section {
+    margin-bottom: 64px; padding-bottom: 56px; border-bottom: 1px solid var(--line);
+  }
+  section:last-of-type { border-bottom: none; }
+  h3 {
+    font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 650; margin: 28px 0 12px;
+  }
+  h3:first-of-type { margin-top: 0; }
+  p.body { font-size: 0.88rem; line-height: 1.68; color: var(--ink); margin: 0 0 14px; max-width: 70ch; }
+  p.body strong { color: var(--accent-deep); font-weight: 700; }
+  ul.plain, ol.plain { margin: 0 0 14px; padding-left: 20px; }
+  ul.plain li, ol.plain li { font-size: 0.88rem; line-height: 1.65; color: var(--ink); margin-bottom: 6px; }
+
+  /* generic architecture principle cards */
+  .principles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0 8px; }
+  .principle {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; padding: 18px 20px;
+  }
+  .principle .num { font-family: var(--font-mono); color: var(--accent-deep); font-size: 0.72rem; margin-bottom: 8px; display: block; }
+  .principle p { font-size: 0.84rem; line-height: 1.55; margin: 0; color: var(--ink); }
+
+  /* layer stack diagram */
+  .stack { display: flex; flex-direction: column; align-items: stretch; margin: 24px 0; }
+  .layer {
+    display: flex; align-items: center; gap: 16px; padding: 14px 18px; background: var(--surface);
+    border: 1px solid var(--line-strong); border-radius: 8px;
+  }
+  .layer .rowicon {
+    width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--accent-tint-strong); border: 1px solid var(--accent); color: var(--accent-deep); flex: 0 0 auto;
+  }
+  .layer .name { font-weight: 650; font-size: 0.88rem; }
+  .layer .desc { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  .layer-arrow { display: flex; justify-content: center; padding: 4px 0; color: var(--muted); }
+  .layer-arrow .icon { width: 14px; height: 20px; }
+
+  /* data tables */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 560px; }
+  table.data th {
+    text-align: left; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted); padding: 0 12px 10px; border-bottom: 2px solid var(--ink);
+    white-space: nowrap;
+  }
+  table.data td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.5; }
+  table.data tr:last-child td { border-bottom: none; }
+  table.data td.mono { font-family: var(--font-mono); font-size: 0.76rem; color: var(--accent-deep); }
+  table.data tr:hover td { background: var(--accent-tint); }
+
+  /* role tree */
+  .roletree {
+    font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.9; background: var(--surface);
+    border: 1px solid var(--line-strong); border-radius: 10px; padding: 22px 26px; overflow-x: auto;
+    white-space: pre; margin: 20px 0;
+  }
+  .roletree .role { color: var(--ink); }
+  .roletree .desc { color: var(--muted); }
+
+  /* callout */
+  .callout {
+    display: flex; gap: 18px; background: var(--accent-tint); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 22px 24px; margin: 20px 0;
+  }
+  .callout .icon-wrap {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--accent-tint-strong); border: 1px solid var(--accent);
+    color: var(--accent-deep); display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .callout .body { font-size: 0.86rem; line-height: 1.65; color: var(--ink); }
+  .callout .body p { margin: 0 0 10px; }
+  .callout .body p:last-child { margin-bottom: 0; }
+  .callout .body strong { color: var(--accent-deep); }
+
+  /* timeline */
+  .timeline { position: relative; padding-left: 30px; margin-top: 24px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--line-strong);
+  }
+  .phase { position: relative; padding-bottom: 44px; }
+  .phase:last-child { padding-bottom: 0; }
+  .phase::before {
+    content: ""; position: absolute; left: -30px; top: 3px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--accent);
+  }
+  .phase__head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .phase__name { font-weight: 650; font-size: 1rem; }
+  .phase__weeks { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+  .phase__desc { font-size: 0.86rem; color: var(--muted); line-height: 1.55; margin: 0 0 16px; max-width: 62ch; }
+  .phase__sub {
+    font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent-deep); margin: 14px 0 8px;
+  }
+  .phase__sub:first-of-type { margin-top: 0; }
+
+  .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .checklist li {
+    display: flex; gap: 10px; font-size: 0.84rem; line-height: 1.5; color: var(--ink);
+  }
+  .checklist li::before {
+    content: ""; flex: 0 0 auto; width: 13px; height: 13px; margin-top: 3px; border-radius: 3px;
+    border: 1.5px solid var(--line-strong);
+  }
+  .exit-box {
+    background: var(--surface); border-left: 3px solid var(--accent); border-radius: 4px;
+    padding: 12px 16px; margin-top: 14px; font-size: 0.82rem; line-height: 1.55; color: var(--ink);
+  }
+  .exit-box strong { color: var(--accent-deep); }
+
+  /* building blocks (glossary) */
+  .block-list { display: flex; flex-direction: column; }
+  .block {
+    display: grid; grid-template-columns: 34px 1fr; gap: 16px; padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .block:last-child { border-bottom: none; }
+  .block .rowicon {
+    width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--line-strong); color: var(--accent-deep);
+  }
+  .block .name {
+    font-family: var(--font-mono); font-weight: 600; font-size: 0.82rem; color: var(--accent-deep);
+    margin-bottom: 4px;
+  }
+  .block .desc { font-size: 0.86rem; line-height: 1.55; color: var(--ink); }
+
+  footer {
+    margin-top: 8px; padding-top: 20px;
+    font-size: 0.76rem; color: var(--muted); line-height: 1.7; max-width: 70ch;
+  }
+  footer p { margin: 0 0 10px; }
+
+  @media (max-width: 700px) {
+    .principles { grid-template-columns: 1fr; }
+    nav.toc ol { columns: 1; }
+  }
+</style>
+
+<svg style="position:absolute; width:0; height:0" aria-hidden="true">
+  <defs>
+    <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>
+    </symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3" width="16" height="18" rx="1.2"/><path d="M7.5 8h9M7.5 12h9M7.5 16h5.5"/>
+    </symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><circle cx="9" cy="12" r="0.5"/><circle cx="12" cy="12" r="0.5"/><circle cx="15" cy="12" r="0.5"/>
+    </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="13" rx="1.2"/><path d="M8.5 20.5h7M12 17v3.5"/>
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5L12 13l8.5-6.5"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l7 3.2v5.3c0 4.6-3 7.7-7 9-4-1.3-7-4.4-7-9V6.2L12 3z"/>
+    </symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 8h27M22 2l7 6-7 6"/>
+    </symbol>
+    <symbol id="i-arrow-d" viewBox="0 0 16 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 1v22M2 17l6 7 6-7"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10" width="14" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+    </symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 3v18"/><path d="M5 4h12l-2.5 4L17 12H5"/>
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M15.5 14.3c2.4.5 4 2.6 4 5.7"/>
+    </symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5L21.5 20h-19L12 3.5z"/><path d="M12 9.5v4.5M12 17h.01"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <a class="back" href="pain-points-and-solution.html"><svg class="icon"><use href="#i-arrow-r"/></svg> Back to overview</a>
+
+  <p class="eyebrow">Image Insurance Brokers &middot; Implementation plan</p>
+  <h1>Building the Snowflake layer</h1>
+  <p class="lede">
+    A full technical design for the automation and AI layer described in the overview: the architecture,
+    the data model, the security posture, the cost model, a week-by-week build plan, and the risks worth
+    naming before anyone signs off on it.
+  </p>
+
+  <nav class="toc">
+    <p>Contents</p>
+    <ol>
+      <li><span class="n">01</span><a href="#philosophy">Architecture philosophy</a></li>
+      <li><span class="n">02</span><a href="#architecture">Reference architecture</a></li>
+      <li><span class="n">03</span><a href="#data">Data architecture</a></li>
+      <li><span class="n">04</span><a href="#security">Security &amp; network architecture</a></li>
+      <li><span class="n">05</span><a href="#compute">Compute &amp; cost architecture</a></li>
+      <li><span class="n">06</span><a href="#timeline">Build timeline</a></li>
+      <li><span class="n">07</span><a href="#testing">Testing &amp; validation strategy</a></li>
+      <li><span class="n">08</span><a href="#risk">Risk register</a></li>
+      <li><span class="n">09</span><a href="#team">Team &amp; RACI</a></li>
+      <li><span class="n">10</span><a href="#compliance">Compliance &amp; data residency</a></li>
+      <li><span class="n">11</span><a href="#glossary">Component glossary</a></li>
+    </ol>
+  </nav>
+
+  <section id="philosophy">
+    <p class="section-kicker">01</p>
+    <h2>Architecture philosophy</h2>
+    <p class="intro">Every decision below follows from one pattern and four non-negotiables. Naming them up
+      front matters more than any diagram, because they're what stop this project from quietly turning into
+      the full rebuild it was explicitly meant to avoid.</p>
+
+    <h3>The pattern: strangler fig, not replacement</h3>
+    <p class="body">Smart Insure keeps its job: system of record for policies, debit notes, and claims,
+      exactly as it is today. Snowflake is built <strong>alongside</strong> it, reading a copy of its data
+      and adding capability the legacy system was never going to get (AI drafting, automated reminders,
+      document search, a client-facing claims form). Over time, more of daily work moves to the new layer
+      without a single line of Smart Insure's own code ever being touched. If this project stopped after
+      Phase 2, the broker would be strictly better off and Smart Insure would be none the wiser.</p>
+
+    <h3>Four non-negotiables</h3>
+    <div class="principles">
+      <div class="principle">
+        <span class="num">01</span>
+        <p>Smart Insure is never written to, except through fields we've already confirmed are safe (like
+          the <code>Is Inactive?</code> checkbox). Every other write lands in Snowflake's own tables.</p>
+      </div>
+      <div class="principle">
+        <span class="num">02</span>
+        <p>All ingestion is one-directional and reads from a replica or change stream, never the live
+          connection pool the desktop app itself depends on. Nothing we build can slow Smart Insure down.</p>
+      </div>
+      <div class="principle">
+        <span class="num">03</span>
+        <p>Anything that reaches a client (an email, an SMS, a generated document) runs in shadow mode,
+          computed and logged but not sent, before it's allowed to go live for real.</p>
+      </div>
+      <div class="principle">
+        <span class="num">04</span>
+        <p>None of this requires Smart Applications International's cooperation, source code, or a support
+          contract. It only needs read access to a database the broker already owns.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <p class="section-kicker">02</p>
+    <h2>Reference architecture</h2>
+    <p class="intro">Seven layers, each with one job. Data only ever flows downward; nothing above the
+      ingestion layer ever talks back to Smart Insure.</p>
+
+    <div class="stack">
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-db"/></svg></div>
+        <div><div class="name">Source &mdash; Smart Insure</div>
+          <div class="desc">SQL Server 2019, on-prem, on the broker's own network. Untouched.</div></div>
+      </div>
+      <div class="layer-arrow"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-clock"/></svg></div>
+        <div><div class="name">Ingestion</div>
+          <div class="desc">Openflow Connector for SQL Server (or Fivetran/Airbyte), reading changes on a
+            schedule and pushing them out over an outbound connection.</div></div>
+      </div>
+      <div class="layer-arrow"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-sheet"/></svg></div>
+        <div><div class="name">Bronze &mdash; raw landing</div>
+          <div class="desc">One table per Smart Insure table, loaded as-is. The single source of truth for
+            "what did the source actually say."</div></div>
+      </div>
+      <div class="layer-arrow"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-dots"/></svg></div>
+        <div><div class="name">Silver &mdash; conformed</div>
+          <div class="desc">Cleaned, deduplicated, typed. Where the known data-quality issues (vehicle
+            makes, duplicate risk codes, stale expiry dates) get fixed exactly once.</div></div>
+      </div>
+      <div class="layer-arrow"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-sparkle"/></svg></div>
+        <div><div class="name">Gold &mdash; purpose-built marts</div>
+          <div class="desc">One table per automation: a renewal pipeline, a document index, a claims
+            intake queue, and so on. Each Gold table exists to answer exactly one question well.</div></div>
+      </div>
+      <div class="layer-arrow"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-monitor"/></svg></div>
+        <div><div class="name">Serving</div>
+          <div class="desc">Streamlit in Snowflake apps for staff and clients, Tasks calling Cortex AI and
+            External Access Integration for anything that needs to leave Snowflake.</div></div>
+      </div>
+      <div class="layer-arrow"><svg class="icon"><use href="#i-arrow-d"/></svg></div>
+      <div class="layer">
+        <div class="rowicon"><svg class="icon"><use href="#i-shield"/></svg></div>
+        <div><div class="name">Governance</div>
+          <div class="desc">RBAC, Time Travel, resource monitors, and query/task history sit across every
+            layer above, not just at the end.</div></div>
+      </div>
+    </div>
+
+    <h3>Why Dynamic Tables for Silver and Gold</h3>
+    <p class="body">Rather than hand-writing Streams and Tasks for every transformation, the Silver and Gold
+      layers are built as <strong>Dynamic Tables</strong>: declare the query that defines
+      <code>policies_current</code> or <code>renewal_pipeline</code>, set a target freshness (for example,
+      15 minutes), and Snowflake works out the incremental refresh itself. Less orchestration code to
+      maintain, and one consistent place to look when a number looks wrong.</p>
+
+    <h3>Document generation: template once, populate every time</h3>
+    <p class="body">Reproducing the Risk Note, Debit Note, Premium Schedule, and Renewal Invitation Letter is
+      not a single Cortex call. Smart Insure's own printed output for these documents already exists (real
+      examples were captured directly from the legacy system), which is what makes an exact layout match
+      possible rather than an approximation. The architecture deliberately splits this into two separate
+      steps that should not be blurred together:</p>
+    <ul class="plain">
+      <li><strong>Built once, at design time:</strong> each document is authored as an HTML/CSS template,
+        checked line-for-line against a real printed example, and version-controlled like any other piece of
+        the system.</li>
+      <li><strong>Populated every time, at run time:</strong> a Snowpark Python stored procedure fills that
+        fixed template with live data, gross premium, sum insured, client and policy detail, and renders it
+        to PDF. This step is deterministic templating, not generation: the same inputs always produce the
+        same layout.</li>
+    </ul>
+    <p class="body">Cortex AI_COMPLETE is scoped narrowly within that pipeline, to the genuinely free-text
+      portions only, the personalized paragraph of a renewal invitation letter, adapted clause wording for a
+      specific client. It is not used to reproduce the structured tables or layout of a debit note or premium
+      schedule. For documents with financial and legal weight, consistency matters more than generative
+      flexibility: a debit note that renders slightly differently each time it is produced is a control
+      failure, not a feature. Templating guarantees the numbers are always presented the same way; AI is
+      reserved for the parts of the document that are supposed to read as personal correspondence.</p>
+  </section>
+
+  <section id="data">
+    <p class="section-kicker">03</p>
+    <h2>Data architecture</h2>
+    <p class="intro">The medallion mapping: which Smart Insure tables feed which Silver transformation, which
+      Gold mart that produces, and which of the nine fixes it actually powers.</p>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Bronze (raw)</th><th>Silver (conformed)</th><th>Gold (mart)</th><th>Powers</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">policies, debit_notes, risk_notes</td>
+            <td>policies_current (true expiry derived from the latest debit note per policy, not the
+              possibly-stale header field)</td>
+            <td class="mono">renewal_pipeline</td>
+            <td>Manual renewal packets, No renewal reminders</td>
+          </tr>
+          <tr>
+            <td class="mono">clients</td>
+            <td>clients_cleaned (fuzzy-dedup via AI_EMBED on name, PIN, phone)</td>
+            <td class="mono">client_directory</td>
+            <td>Excel-to-system re-entry, Manual client emails</td>
+          </tr>
+          <tr>
+            <td class="mono">scanned files (stage)</td>
+            <td>document_text (AI_PARSE_DOCUMENT output, OCR and layout)</td>
+            <td class="mono">document_index</td>
+            <td>Paper-only file room</td>
+          </tr>
+          <tr>
+            <td class="mono">policies, claims, debit_notes</td>
+            <td>event_log (change-detected: issued, paid, status change)</td>
+            <td class="mono">client_communications_log</td>
+            <td>Manual client emails</td>
+          </tr>
+          <tr>
+            <td class="mono">Excel import (stage)</td>
+            <td>quote_staging_cleaned</td>
+            <td class="mono">quote_staging</td>
+            <td>Excel-to-system re-entry</td>
+          </tr>
+          <tr>
+            <td class="mono">all of the above</td>
+            <td>(view layer only, no new table)</td>
+            <td class="mono">ops_dashboard</td>
+            <td>Cluttered, unclear tabs</td>
+          </tr>
+          <tr>
+            <td class="mono">risk_classes, risk_clauses</td>
+            <td>clause_reference_cleaned</td>
+            <td class="mono">clause_reference</td>
+            <td>Awkward clause entry</td>
+          </tr>
+          <tr>
+            <td class="mono">all Bronze tables</td>
+            <td>(native: Time Travel, query &amp; task history)</td>
+            <td class="mono">audit_trail</td>
+            <td>Purgeable audit log</td>
+          </tr>
+          <tr>
+            <td class="mono">client-submitted (new)</td>
+            <td>claims_intake_staging</td>
+            <td class="mono">claims_intake_queue</td>
+            <td>No self-service claim intake</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="security">
+    <p class="section-kicker">04</p>
+    <h2>Security &amp; network architecture</h2>
+
+    <h3>Ingestion path</h3>
+    <p class="body">The Openflow agent installs <strong>on-prem, on the broker's own network</strong>, and
+      pushes data <strong>outbound</strong> to Snowflake over HTTPS. That direction matters: it means no
+      inbound firewall rule ever needs to open toward Smart Insure's SQL Server from the outside. If
+      Openflow's SQL Server connector doesn't support the exact version/edition in use once we've confirmed
+      it against the real system, Fivetran or a self-hosted Airbyte instance are drop-in fallbacks using the
+      same one-directional pattern.</p>
+
+    <h3>Role hierarchy</h3>
+    <p class="body">A small, deliberately narrow set of functional roles, each scoped to exactly what it
+      needs:</p>
+    <div class="roletree">ACCOUNTADMIN            <span class="desc">2 people max, break-glass only, never used day to day</span>
+&#9492;&#9472; SECURITYADMIN       <span class="desc">owns role &amp; user management only</span>
+&#9492;&#9472; SYSADMIN             <span class="desc">owns warehouses and databases</span>
+    &#9492;&#9472; IIB_INTEGRATION_SVC   <span class="desc">Openflow &amp; Task service account, no interactive login</span>
+    &#9492;&#9472; IIB_RENEWALS_ANALYST  <span class="desc">renewal_pipeline, quote_staging, client_directory</span>
+    &#9492;&#9472; IIB_CLAIMS_REVIEWER   <span class="desc">claims_intake_queue, document_index</span>
+    &#9492;&#9472; IIB_OPS_VIEWER        <span class="desc">ops_dashboard only, PII masked</span>
+    &#9492;&#9472; IIB_AUDITOR           <span class="desc">audit_trail, read-only, no DELETE grant exists for this object at all</span></div>
+
+    <h3>Secrets &amp; PII</h3>
+    <p class="body">SendGrid and Twilio credentials live as Snowflake <strong>SECRET</strong> objects behind
+      the External Access Integration, never as plaintext in Task or Streamlit code. Masking policies apply
+      to <code>clients.pin</code>, <code>telephone</code>, and <code>email</code> so that a role like
+      <code>IIB_OPS_VIEWER</code> sees a redacted value on the dashboard while
+      <code>IIB_RENEWALS_ANALYST</code>, who actually needs to contact the client, sees the real one.</p>
+  </section>
+
+  <section id="compute">
+    <p class="section-kicker">05</p>
+    <h2>Compute &amp; cost architecture</h2>
+    <p class="intro">Snowflake bills for compute actually used, not a flat fee, so the warehouse strategy
+      <strong>is</strong> the cost strategy. Separate warehouses per workload, sized small, and set to
+      suspend the moment they're idle.</p>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Warehouse</th><th>Size</th><th>Workload</th><th>Auto-suspend</th><th>Est. monthly credits</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">INGEST_WH</td><td>X-Small</td><td>CDC merge, every 15 min</td><td>60 sec</td><td>~60</td></tr>
+          <tr><td class="mono">TRANSFORM_WH</td><td>X-Small</td><td>Silver/Gold Dynamic Table refresh</td><td>60 sec</td><td>~30</td></tr>
+          <tr><td class="mono">AI_WH</td><td>Small</td><td>Cortex AI_COMPLETE, AI_PARSE_DOCUMENT, AI_EMBED</td><td>60 sec</td><td>~40&ndash;80</td></tr>
+          <tr><td class="mono">APP_WH</td><td>X-Small</td><td>Streamlit apps, business hours</td><td>60 sec</td><td>~50</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="body">That's roughly <strong>180&ndash;220 credits a month</strong> of compute once everything
+      is live, on top of Cortex's own token-based charges (drafting, parsing, and embedding are billed per
+      token, separate from warehouse credits). For the volume a broker this size actually generates, token
+      cost should be the smaller line item, but "should be" isn't a number: the right next step is running
+      Phase 0&ndash;1 on a trial account against real ingestion volume and reading the actual bill before this
+      estimate gets treated as final.</p>
+
+    <h3>Guardrails</h3>
+    <ul class="plain">
+      <li>A resource monitor on the account with a monthly credit quota: notify at 75% and 90%, hard suspend
+        at 100%.</li>
+      <li>Every warehouse auto-suspends after 60 seconds idle. Nothing runs 24/7 by default.</li>
+      <li>Monthly cost review against the estimate above for the first two quarters, then quarterly.</li>
+    </ul>
+  </section>
+
+  <section id="timeline">
+    <p class="section-kicker">06</p>
+    <h2>Build timeline</h2>
+    <p class="intro">Sixteen weeks, six phases, each with an exit criterion that has to be objectively true
+      before the next phase starts. Assumes one to two engineers building continuously, with broker staff
+      time needed at specific points, not throughout.</p>
+
+    <div class="timeline">
+
+      <div class="phase">
+        <div class="phase__head">
+          <span class="phase__name">Phase 0: Discovery &amp; Foundation</span>
+          <span class="phase__weeks">weeks 1&ndash;3</span>
+        </div>
+        <p class="phase__desc">Establish ground truth before building anything that depends on it.</p>
+        <p class="phase__sub">Workstreams</p>
+        <ul class="checklist">
+          <li>Confirm with the broker's contract that direct, read-only DB access isn't restricted</li>
+          <li>Decide and provision the network path (on-prem Openflow agent vs. VPN + Fivetran/Airbyte)</li>
+          <li>Create the Snowflake account, pick a region, stand up the initial RBAC skeleton</li>
+          <li>Deploy ingestion against a read replica; land the Bronze layer for all ~46 modeled tables</li>
+          <li>Reconcile Bronze row counts and key fields against known real records</li>
+        </ul>
+        <p class="phase__sub">Deliverables</p>
+        <ul class="checklist">
+          <li>Signed-off network path</li>
+          <li>Live Bronze layer, refreshing on schedule</li>
+          <li>Written log of every place reality diverged from the reverse-engineered schema</li>
+        </ul>
+        <div class="exit-box"><strong>Exit criteria:</strong> Bronze tables refresh with zero manual
+          intervention for 5 consecutive business days, and the broker has confirmed no contractual
+          blocker exists.</div>
+      </div>
+
+      <div class="phase">
+        <div class="phase__head">
+          <span class="phase__name">Phase 1: Data Foundation</span>
+          <span class="phase__weeks">weeks 3&ndash;5</span>
+        </div>
+        <p class="phase__desc">Turn raw Bronze into Silver that can be trusted, encoding every known
+          data-quality issue as a declarative fix, once.</p>
+        <p class="phase__sub">Workstreams</p>
+        <ul class="checklist">
+          <li>Build policies_current, clients_cleaned, and the vehicle-taxonomy cleanup as Dynamic Tables</li>
+          <li>Build the renewal_tracking idempotency table (so reminders never duplicate or go silent)</li>
+          <li>Stand up the four-warehouse compute strategy and resource monitor</li>
+        </ul>
+        <p class="phase__sub">Deliverables</p>
+        <ul class="checklist">
+          <li>Live Silver layer</li>
+          <li>renewal_tracking schema deployed</li>
+          <li>Cost guardrails active</li>
+        </ul>
+        <div class="exit-box"><strong>Exit criteria:</strong> a manually-run Smart Insure renewal report for
+          one insurer matches the Silver-layer equivalent, row for row, for two consecutive weeks.</div>
+      </div>
+
+      <div class="phase">
+        <div class="phase__head">
+          <span class="phase__name">Phase 2: Renewal Automation</span>
+          <span class="phase__weeks">weeks 5&ndash;7</span>
+        </div>
+        <p class="phase__desc">Ship the broker's number one ask, live, shadow mode first.</p>
+        <p class="phase__sub">Workstreams</p>
+        <ul class="checklist">
+          <li>Build the renewal_pipeline Gold mart and the 30/14/7-day Task</li>
+          <li>Wire External Access Integration and secrets for a real email/SMS provider</li>
+          <li>Run two weeks of shadow mode: compute and log what would be sent, send nothing</li>
+          <li>Staff review shadow output and sign off before anything goes live</li>
+        </ul>
+        <p class="phase__sub">Deliverables</p>
+        <ul class="checklist">
+          <li>Live renewal reminder automation</li>
+          <li>Daily digest view for staff</li>
+        </ul>
+        <div class="exit-box"><strong>Exit criteria:</strong> two weeks of shadow-mode output reviewed and
+          approved by broker staff, with zero missed or duplicate reminders.</div>
+      </div>
+
+      <div class="phase">
+        <div class="phase__head">
+          <span class="phase__name">Phase 3: Document Intelligence</span>
+          <span class="phase__weeks">weeks 7&ndash;10</span>
+        </div>
+        <p class="phase__desc">Digitize the paper file room and make renewal packs a one-click action.</p>
+        <p class="phase__sub">Workstreams</p>
+        <ul class="checklist">
+          <li>Provision a stage for scanned uploads</li>
+          <li>Run AI_PARSE_DOCUMENT against a representative sample; tune OCR vs. layout mode per document
+            type</li>
+          <li>Build document_index with AI_EMBED for search</li>
+          <li>Design and build the four document templates (Risk Note, Debit Note, Premium Schedule,
+            Renewal Invitation Letter) as HTML/CSS, matched line-for-line against real printed examples</li>
+          <li>Build the Snowpark stored procedure that renders those templates to PDF from live data</li>
+          <li>Wire AI_COMPLETE into the templates for the free-text portions only (the personalized letter
+            paragraph), never for the structured tables</li>
+          <li>Build renewal-pack bundling logic and the Streamlit Document Vault app</li>
+        </ul>
+        <p class="phase__sub">Deliverables</p>
+        <ul class="checklist">
+          <li>Searchable document index</li>
+          <li>Four production-ready document templates, validated against real printed examples</li>
+          <li>One-click renewal pack generation</li>
+        </ul>
+        <div class="exit-box"><strong>Exit criteria:</strong> a staff member finds a known historical
+          document via search in under 30 seconds, a full multi-policy renewal pack generates correctly on
+          demand, and each generated document is confirmed layout-identical to its real Smart Insure
+          counterpart by a staff member who would recognize the difference.</div>
+      </div>
+
+      <div class="phase">
+        <div class="phase__head">
+          <span class="phase__name">Phase 4: Client-Facing Surfaces</span>
+          <span class="phase__weeks">weeks 10&ndash;13</span>
+        </div>
+        <p class="phase__desc">Close the Excel gap and give clients a self-service front door.</p>
+        <p class="phase__sub">Workstreams</p>
+        <ul class="checklist">
+          <li>Build quote_staging and the Streamlit approval queue</li>
+          <li>Build the public-facing claims intake Streamlit app, separate auth from the staff app</li>
+          <li>Build claims_intake_queue and the staff review workflow</li>
+          <li>Wire event-triggered client emails (payment, issuance, claim status)</li>
+        </ul>
+        <p class="phase__sub">Deliverables</p>
+        <ul class="checklist">
+          <li>Quote staging live</li>
+          <li>Claims intake form live</li>
+          <li>Event-triggered client emails live</li>
+        </ul>
+        <div class="exit-box"><strong>Exit criteria:</strong> a test quote flows end to end to a
+          staff-reviewed record, and a test claim submitted through the public form appears in the review
+          queue within one minute.</div>
+      </div>
+
+      <div class="phase">
+        <div class="phase__head">
+          <span class="phase__name">Phase 5: Governance, Hardening &amp; Go-Live</span>
+          <span class="phase__weeks">weeks 13&ndash;16</span>
+        </div>
+        <p class="phase__desc">Lock down what's been built, train the team, go live for real.</p>
+        <p class="phase__sub">Workstreams</p>
+        <ul class="checklist">
+          <li>Finalize the RBAC role tree and apply PII masking policies</li>
+          <li>Verify no role, including ACCOUNTADMIN, can delete from audit_trail</li>
+          <li>Build the clause-entry Streamlit form</li>
+          <li>Full staff training across all apps</li>
+          <li>Legal and compliance sign-off on data residency (see Compliance section)</li>
+        </ul>
+        <p class="phase__sub">Deliverables</p>
+        <ul class="checklist">
+          <li>Fully governed production system</li>
+          <li>Trained staff</li>
+          <li>Signed-off compliance position</li>
+        </ul>
+        <div class="exit-box"><strong>Exit criteria:</strong> UAT sign-off from broker leadership, compliance
+          sign-off from legal counsel, and five consecutive days live with no P1 issues.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="testing">
+    <p class="section-kicker">07</p>
+    <h2>Testing &amp; validation strategy</h2>
+    <ul class="plain">
+      <li><strong>Reconciliation testing.</strong> Every Gold mart gets at least one manual comparison
+        against a real Smart Insure report or screen before it's allowed to power a live automation.</li>
+      <li><strong>Shadow mode.</strong> Anything that reaches a client, email, SMS, or generated document,
+        runs for a minimum two-week window computing and logging only, never sending, before go-live.</li>
+      <li><strong>UAT with real staff.</strong> Broker staff use the actual Streamlit apps against real data
+        before go-live, not just the build team.</li>
+      <li><strong>Rollback is free.</strong> Since Smart Insure is never written to, undoing any Snowflake-side
+        problem is pausing the relevant Task. The system of record is never at risk.</li>
+    </ul>
+  </section>
+
+  <section id="risk">
+    <p class="section-kicker">08</p>
+    <h2>Risk register</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Reverse-engineered schema doesn't match the real database</td><td>Medium</td><td>High</td>
+            <td>Get a real SQL Server export in Phase 0, before any Gold mart is built against assumptions</td></tr>
+          <tr><td>On-prem network instability breaks ingestion</td><td>Medium</td><td>Medium</td>
+            <td>Retry/backoff in the ingestion agent, alerting on lag via Task history</td></tr>
+          <tr><td>Vendor contract restricts direct DB access</td><td>Low</td><td>High</td>
+            <td>Confirmed explicitly in Phase 0 before any connection is made</td></tr>
+          <tr><td>AI-drafted content contains an error a client notices</td><td>Medium</td><td>High</td>
+            <td>Human review during shadow mode; no auto-send until validated over two full weeks</td></tr>
+          <tr><td>Cross-border data transfer under Kenya's Data Protection Act</td><td>Medium</td><td>High</td>
+            <td>Legal review before real client PII moves into Snowflake, see Compliance section</td></tr>
+          <tr><td>Snowflake costs exceed estimate</td><td>Low</td><td>Medium</td>
+            <td>Resource monitor hard suspend at quota, right-sized warehouses, monthly review</td></tr>
+          <tr><td>Staff resist moving off familiar Smart Insure screens</td><td>Medium</td><td>Low</td>
+            <td>Streamlit built around actual daily tasks, phased rollout, training in Phase 5</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="team">
+    <p class="section-kicker">09</p>
+    <h2>Team &amp; RACI</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Activity</th><th>Broker</th><th>Build team</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Network access &amp; contract confirmation</td><td class="mono">R / A</td><td class="mono">C</td>
+            <td>Broker requests from their own IT and from Smart Applications International</td></tr>
+          <tr><td>Snowflake account, RBAC design</td><td class="mono">I</td><td class="mono">R / A</td><td></td></tr>
+          <tr><td>Data model validation against real schema</td><td class="mono">C</td><td class="mono">R / A</td>
+            <td>Needs a broker SME to confirm business meaning of ambiguous fields</td></tr>
+          <tr><td>Renewal letter tone &amp; content sign-off</td><td class="mono">A</td><td class="mono">R</td>
+            <td>Broker approves templates before shadow mode ends</td></tr>
+          <tr><td>UAT</td><td class="mono">R</td><td class="mono">C</td><td>Actual staff, actual daily use</td></tr>
+          <tr><td>Legal / compliance sign-off</td><td class="mono">R / A</td><td class="mono">C</td>
+            <td>Broker's counsel; build team provides technical detail</td></tr>
+          <tr><td>Go-live decision</td><td class="mono">A</td><td class="mono">R</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="body" style="margin-top: 16px;">R = Responsible, A = Accountable, C = Consulted, I = Informed.</p>
+  </section>
+
+  <section id="compliance">
+    <p class="section-kicker">10</p>
+    <h2>Compliance &amp; data residency</h2>
+    <div class="callout">
+      <div class="icon-wrap"><svg class="icon"><use href="#i-flag"/></svg></div>
+      <div class="body">
+        <p><strong>This is a legal question, not a technical one, and it needs an answer before real client
+          data moves anywhere.</strong> Kenya's Data Protection Act, 2019 governs how personal data of
+          Kenyan data subjects is processed, including conditions on transferring it across borders. Snowflake
+          does not operate a Kenya-based region; the realistic options sit in Europe, the Middle East, or
+          South Africa depending on cloud provider. Moving real client PII, names, KRA PINs, phone numbers,
+          policy and claim detail, into any of those regions is very likely a cross-border transfer under
+          the Act, which has specific conditions around it (an adequate data protection framework at the
+          destination, or contractual safeguards and consent).</p>
+        <p>Recommendation: run Phases 0 through 2 against de-identified or synthetic data to prove the
+          architecture end to end. Keep the migration of real client PII gated behind explicit sign-off from
+          the broker's legal counsel, not something that happens implicitly the first time a real table
+          lands in Bronze.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="glossary">
+    <p class="section-kicker">11</p>
+    <h2>Component glossary</h2>
+    <div class="block-list">
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-db"/></svg></div>
+        <div>
+          <div class="name">Openflow Connector for SQL Server (or Fivetran / Airbyte)</div>
+          <div class="desc">Reads Smart Insure's database on a schedule and copies it into Snowflake.
+            Nothing is ever written back to it.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-clock"/></svg></div>
+        <div>
+          <div class="name">Streams + Tasks / Dynamic Tables</div>
+          <div class="desc">Snowflake's native change detection, scheduling, and incremental refresh.
+            Watches for policies nearing expiry and runs nightly checks with no separate scheduling server.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-sparkle"/></svg></div>
+        <div>
+          <div class="name">Cortex AI_COMPLETE (Claude)</div>
+          <div class="desc">Drafts renewal letters and other written content directly from the data, as a
+            function call in SQL.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-sheet"/></svg></div>
+        <div>
+          <div class="name">Cortex AI_PARSE_DOCUMENT</div>
+          <div class="desc">Reads scanned proposals, logbooks, and risk notes, turning them into searchable
+            text. Snowflake specifically names insurance policies and claims as a use case for this.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-dots"/></svg></div>
+        <div>
+          <div class="name">Cortex AI_EMBED</div>
+          <div class="desc">Indexes documents and records for similarity search, the same mechanism used to
+            catch duplicate client records.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-monitor"/></svg></div>
+        <div>
+          <div class="name">Streamlit in Snowflake</div>
+          <div class="desc">The actual screens staff and clients use. Hosted inside Snowflake, so there's no
+            separate app or server to maintain, and logins can be locked down per app.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-mail"/></svg></div>
+        <div>
+          <div class="name">External Access Integration</div>
+          <div class="desc">Lets Snowflake call out to a real email/SMS provider (SendGrid, Twilio) for the
+            actual send, since Snowflake's own native email can't carry attachments.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-shield"/></svg></div>
+        <div>
+          <div class="name">Time Travel + Role-Based Access Control</div>
+          <div class="desc">Snowflake's built-in history and permissions model. No role, including admin, is
+            ever granted delete rights on the audit trail.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-lock"/></svg></div>
+        <div>
+          <div class="name">Secrets &amp; masking policies</div>
+          <div class="desc">API keys stored as Snowflake SECRET objects, never in code. Masking policies
+            hide PII from roles that don't need to see it.</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="rowicon"><svg class="icon"><use href="#i-users"/></svg></div>
+        <div>
+          <div class="name">Resource monitors</div>
+          <div class="desc">Account-level credit quotas with alerting and hard suspend, the actual mechanism
+            that keeps metered billing from becoming a surprise.</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    <p>This plan assumes one to two engineers building continuously across sixteen weeks, with broker staff
+      time required at specific gates (Phase 0 contract confirmation, Phase 2 shadow-mode sign-off, Phase 4
+      UAT, Phase 5 training and go-live) rather than throughout.</p>
+    <p>See the accompanying schema and ERD for the underlying data model, and the overview page for how each
+      of the nine fixes maps back to daily work.</p>
+  </footer>
+</div>

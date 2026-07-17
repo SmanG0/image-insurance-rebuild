@@ -1,0 +1,580 @@
+@import "tailwindcss";
+
+/*
+  Design system: "Ledger" — a dark ink-navy sidebar/chrome framing clean
+  white window and content panels, with a warm brass accent and a
+  per-business-line color tag (Motor/Marine/Medical/Miscellaneous) that
+  echoes how brokerages color-code physical file folders. "Shell" tokens
+  are the dark chrome (sidebar, title bars, status bar) — "paper" tokens
+  are the white content surface (forms, tables, cards). Only the sidebar
+  and window chrome are dark; every window/page's actual content is white.
+*/
+
+:root {
+  --shell-950: #0a0f1c;
+  --shell-900: #101828;
+  --shell-800: #1a2540;
+  --shell-700: #263457;
+  --shell-600: #34456e;
+  --shell-line: #2a3654;
+
+  --paper-0: #ffffff;
+  --paper-50: #f6f7fa;
+  --paper-100: #eceff4;
+  --paper-200: #dfe3ec;
+
+  --ink-900: #10192b;
+  --ink-600: #4b5875;
+  --ink-400: #7d8aa3;
+
+  --brass-500: #b7862f;
+  --brass-600: #96701f;
+  --brass-100: #f6ead2;
+
+  --success-600: #1f7a54;
+  --success-100: #dcf1e6;
+  --danger-600: #b3261e;
+  --danger-100: #fbe2e0;
+
+  --line-motor: #2f6fed;
+  --line-marine: #0e8c86;
+  --line-medical: #d1477a;
+  --line-misc: #b7862f;
+
+  /* Aliases so older inline styles (border dividers, legend backgrounds)
+     written against the previous "retro" token names keep resolving. */
+  --panel-shadow: var(--paper-200);
+  --panel-face: var(--paper-50);
+  --panel-dark-shadow: var(--paper-200);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+
+  --shadow-window: 0 24px 60px -20px rgba(10, 15, 28, 0.5), 0 4px 16px -4px rgba(10, 15, 28, 0.25);
+  --shadow-pop: 0 12px 32px -12px rgba(10, 15, 28, 0.45), 0 2px 8px rgba(10, 15, 28, 0.18);
+  --focus-ring: 0 0 0 3px rgba(183, 134, 47, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top, #14203a 0%, var(--shell-950) 60%);
+  color: var(--ink-900);
+  font-family: var(--font-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.font-display {
+  font-family: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+}
+
+.font-mono,
+.mono-num {
+  font-family: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mdi-window-enter {
+    animation: window-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---- Panel surfaces ---- */
+
+.bevel-out {
+  border: 1px solid var(--paper-200);
+  background: var(--paper-0);
+  border-radius: var(--radius-md);
+}
+
+.bevel-in {
+  border: 1px solid var(--paper-200);
+  background: var(--paper-0);
+  border-radius: var(--radius-sm);
+}
+
+.retro-panel {
+  background: var(--paper-0);
+}
+
+/* ---- Buttons ---- */
+
+.retro-btn {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-200);
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-900);
+  cursor: pointer;
+  min-height: 30px;
+  box-shadow: 0 1px 2px rgba(16, 25, 43, 0.06);
+  transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.retro-btn:hover:not(:disabled) {
+  background: var(--paper-50);
+  border-color: var(--brass-500);
+}
+
+.retro-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.retro-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.retro-btn:disabled {
+  color: var(--ink-400);
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* ---- Inputs ---- */
+
+.retro-input,
+.retro-select {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-200);
+  border-radius: var(--radius-sm);
+  padding: 6px 9px;
+  font-size: 12.5px;
+  font-family: inherit;
+  color: var(--ink-900);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.retro-input:focus,
+.retro-select:focus {
+  outline: none;
+  border-color: var(--brass-500);
+  box-shadow: var(--focus-ring);
+}
+
+.retro-input:disabled {
+  background: var(--paper-50);
+  color: var(--ink-600);
+}
+
+input[type="date"].retro-input,
+input[type="number"].retro-input {
+  font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+}
+
+/* ---- Window chrome ---- */
+
+.retro-titlebar {
+  background: var(--shell-900);
+  color: var(--text-on-dark, #e7ecf5);
+  font-weight: 500;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 0 12px;
+  height: 34px;
+  user-select: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.retro-titlebar.inactive {
+  background: var(--shell-800);
+  color: #aab4c9;
+}
+
+.form-caption {
+  background: var(--paper-0);
+  color: var(--ink-900);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--paper-100);
+  border-left: 3px solid var(--brass-500);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+}
+
+.form-caption.line-motor {
+  border-left-color: var(--line-motor);
+}
+.form-caption.line-marine {
+  border-left-color: var(--line-marine);
+}
+.form-caption.line-medical {
+  border-left-color: var(--line-medical);
+}
+.form-caption.line-miscellaneous {
+  border-left-color: var(--line-misc);
+}
+
+.window-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  opacity: 0.4;
+}
+
+.window-resize-handle:hover {
+  opacity: 0.8;
+}
+
+.retro-window-btn {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: #cbd5e6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.retro-window-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* ---- Tabs ---- */
+
+.retro-tab {
+  padding: 8px 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: transparent;
+  color: var(--ink-600);
+  cursor: pointer;
+  position: relative;
+  border-bottom: 2px solid transparent;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.retro-tab:hover {
+  color: var(--ink-900);
+}
+
+.retro-tab.active {
+  background: transparent;
+  color: var(--ink-900);
+  font-weight: 600;
+  border-bottom: 2px solid var(--brass-500);
+}
+
+/* ---- Data grid ---- */
+
+.retro-grid {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+  background: var(--paper-0);
+}
+
+.retro-grid th {
+  background: var(--paper-50);
+  border-bottom: 1px solid var(--paper-200);
+  padding: 8px 10px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--ink-600);
+  text-transform: uppercase;
+  position: sticky;
+  top: 0;
+}
+
+.retro-grid td {
+  border-bottom: 1px solid var(--paper-100);
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.retro-grid tbody tr {
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+
+.retro-grid tr.selected td {
+  background: var(--brass-100);
+  color: var(--ink-900);
+}
+
+.retro-grid tbody tr:hover td {
+  background: var(--paper-50);
+}
+
+.retro-grid tr.selected:hover td {
+  background: var(--brass-100);
+}
+
+/* ---- Status bar ---- */
+
+.retro-statusbar {
+  background: var(--paper-50);
+  border-top: 1px solid var(--paper-200);
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  height: 28px;
+  padding: 0 10px;
+  gap: 8px;
+  color: var(--ink-600);
+  font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+}
+
+.retro-statusbar .segment {
+  padding: 2px 8px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
+  background: var(--paper-100);
+}
+
+/* ---- Menu bar ---- */
+
+.retro-menubar {
+  background: var(--shell-900);
+  border-bottom: 1px solid var(--shell-line);
+  display: flex;
+  font-size: 12.5px;
+  user-select: none;
+  position: relative;
+  z-index: 5000;
+  color: #dbe2ef;
+  padding: 0 4px;
+}
+
+.retro-menubar .menu-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 6px;
+  margin: 4px 1px;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.retro-menubar .menu-item:hover,
+.retro-menubar .menu-item.open {
+  background: var(--shell-700);
+  color: #fff;
+}
+
+.retro-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 240px;
+  background: var(--paper-0);
+  border: 1px solid var(--paper-200);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+}
+
+.retro-dropdown .dropdown-item {
+  padding: 7px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 6px;
+  color: var(--ink-900);
+  font-size: 12.5px;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.retro-dropdown .dropdown-item:hover,
+.retro-dropdown .dropdown-item.open {
+  background: var(--brass-100);
+  color: var(--brass-600);
+}
+
+.retro-dropdown .dropdown-sep {
+  border-top: 1px solid var(--paper-100);
+  margin: 5px 4px;
+}
+
+.retro-submenu {
+  position: absolute;
+  top: -6px;
+  left: calc(100% + 4px);
+  min-width: 230px;
+  background: var(--paper-0);
+  border: 1px solid var(--paper-200);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+}
+
+/* ---- Toolbar ---- */
+
+.retro-toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px;
+  background: var(--paper-0);
+  border-bottom: 1px solid var(--paper-100);
+  align-items: center;
+}
+
+.retro-toolbar-btn {
+  width: 32px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-600);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 100ms ease, color 100ms ease, border-color 100ms ease;
+}
+
+.retro-toolbar-btn:hover:not(:disabled) {
+  background: var(--paper-50);
+  border-color: var(--paper-200);
+  color: var(--ink-900);
+}
+
+.retro-toolbar-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.retro-toolbar-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 6px;
+  background: var(--paper-200);
+}
+
+/* ---- Form fields / layout ---- */
+
+.field-label {
+  font-size: 12.5px;
+  color: var(--ink-600);
+  font-weight: 500;
+}
+
+.retro-groupbox {
+  border: 1px solid var(--paper-200);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  position: relative;
+  background: var(--paper-0);
+}
+
+.retro-groupbox legend {
+  color: var(--ink-600);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---- Business-line tag (signature element) ---- */
+
+.line-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.line-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.line-tag.line-motor {
+  color: var(--line-motor);
+  background: color-mix(in srgb, var(--line-motor) 20%, var(--paper-0));
+}
+.line-tag.line-motor .line-dot {
+  background: var(--line-motor);
+}
+
+.line-tag.line-marine {
+  color: var(--line-marine);
+  background: color-mix(in srgb, var(--line-marine) 20%, var(--paper-0));
+}
+.line-tag.line-marine .line-dot {
+  background: var(--line-marine);
+}
+
+.line-tag.line-medical {
+  color: var(--line-medical);
+  background: color-mix(in srgb, var(--line-medical) 20%, var(--paper-0));
+}
+.line-tag.line-medical .line-dot {
+  background: var(--line-medical);
+}
+
+.line-tag.line-miscellaneous {
+  color: var(--line-misc);
+  background: color-mix(in srgb, var(--line-misc) 22%, var(--paper-0));
+}
+.line-tag.line-miscellaneous .line-dot {
+  background: var(--line-misc);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--paper-200);
+  border-radius: 8px;
+  border: 3px solid var(--paper-0);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-400);
+}

@@ -1,0 +1,51 @@
+tblagents [3]: CoCode, EntryDate, admin
+tblbranches [1]: USERID
+tblbusinesstypes [3]: CoCode, EntryDate, admin
+tblclaimcategories [3]: ClaimCategoryName, ClaimClassificationCode, RiskClassificationCode
+tblclaimcoinsurersdetail [2]: CoCode, SettledAmountShare
+tblclaimprogress [1]: EntryDate
+tblclaimregistrationdetail [19]: CNType, COCODE, ClaimCategoryCode, ClaimClassificationCode, ClaimSerialNo, CoCode, DVStatus, EntryDate, Excess, Garage, IsPendingDoc, IsWrittenOff, NameOfInjured, OldSubPolicyCode, SequenceNo, SubPolicyCode, SubPolicyCodeDuplicates, WorkmensCompensationAmount, admin
+tblclaimsettlementdetail [5]: COCODE, CoCode, EntryDate, ExchangeRate, InsurerCode
+tblclaimstatus [1]: EntryDate
+tblclients [16]: AccountSerialNo, Address, BranchCode, CareOf, ClientCode, ClientsGroupCode, ClientsGroupName, CoCode, DOB, EntryDate, Instructions, IsInActive, LastName, MiddleName, Title, admin
+tblclientsgroup [1]: ClientsGroupName
+tblcommunications [5]: Attention, CoCode, EntryDate, PrintCCDetails, admin
+tblcompany [4]: CurrencyCode, EntryDate, MobileNo, admin
+tblcovertypes [2]: EntryDate, admin
+tbldocum [1]: entsMaster
+tbldocumentsmaster [2]: CoCode, DocumentName
+tblemployee [1]: EntryDate
+tblinsurers [8]: Address, CoCode, Designation, EntryDat, EntryDate, InsurerShortName, WarOn, admin
+tbllossadjuster [2]: EntryDate, ReferenceNo
+tblmotorproposal [2]: COCODE, ENTRYDATE
+tblmotorproposalbroker [3]: BasicPremiumProrataBroker, NoOfDaysInAYear, TowingComm
+tblmotorproposalinsurer [3]: BasicPremiumProrataInsurer, NoOfDaysInAYear, TowingComm
+tblmotorproposalvehdetails [1]: VEHRADIOCASSETTE
+tblmotorvehicledetail [9]: CertificatePeriod, CoCode, Finance, IsCanceled, IsWrittenOff, OldSubPolicyCode, OwnerName, SubPolicyCode, admin
+tblpolicyaccountingdetail [3]: BinderCommissionAmount, StoragePremium, admin
+tblpolicycomments [1]: USERID
+tblpolicydetail [15]: BinderCommissionRate, BranchCode, COCODE, CalcProrata, CoCode, HasCoInsures, HasDeclaration, HasSubPolicy, InceptionDate, IsCancel, IsRenewable, PrevRenewalCode, RiskSerialNo, UserID, admin
+tblpolicyinterestandsum [2]: CoCode, ISGroup
+tblpolicyrisknotes [2]: CoCode, RiskMemoText
+tblpolicytransaccountingdetail [12]: BasicPremiumAmountBeforeDisc, BasicPremiumProrata, CoCode, NetPayable, OtherPremiumCharge3Caption, PTAPremiumFC, PolicyTransCode, PoliticalNTerriorismPremiumFC, StoragePremium, SubPolicyOtherCharge, WithHoldingTax, admin
+tblpolicytransactioninterestsum [2]: Amount, CoCode
+tblpolicytransdetail [21]: AgentCode, BuisinessTypeCode, ClientCode, CoCode, CoverTypeCode, EntryDate, ExchangeRate, HasSubPolicy, InceptionDate, InsCoDNoteNo, InsurerCode, MonthCode, MotorLetterBody, Narration, NoOfDaysInAYear, PassedToAccountingPackage, PolicyTransCode, PostedToTally, Remoteid, RiskCode, admin
+tblpolicytransinterestandsum [4]: Amount4, CoCode, ISGroup, admin
+tblpolicytransrisknotes [3]: CoCode, RiskMemoText, admin
+tblproductionbookperiodic [1]: TOTALWithHoldingTax
+tblquotationriskdetail [3]: CoCode, RiskClassMemoCode, RiskMemoText
+tblquotations [3]: CoCode, EntryDate, ExpiryDate
+tblquotationsaccountingdetail [1]: StoragePremium
+tblquotationsinterestandsum [2]: Amount2, CoCode
+tblreconciliation [2]: CoCode, EntryDate
+tblrequire [1]: dDocuments
+tblrequireddocuments [4]: CoCode, DocReceiptDate, Remarks, SrNo
+tblriskclasscategories [1]: EntryDate
+tblriskclassmemos [3]: PrintOnInsuranceRegister, Priority, admin
+tblrisks [14]: CoCode, EntryDate, ExcludefromInsuranceReg, GridCol5Name, InActive, IsBinder, NoOfFirstDescriptionCols, NoOfPrecisions4, NoOfPrecisions7, PrintTotalForSumInsured, Renewable, RestrictAmmendments, ShowISGroup, admin
+tblsettings [2]: SettingsValue, admin
+tblsubpolicydetail [6]: CoCode, OldSubPolicyCode, PoliticalNTerriorismPremium, Remarks, SequenceNo, admin
+tblsubpolicytransaccountingdetail [6]: BasicPremiumAmountBeforeDisc, BasicPremiumProrata, CoCode, Description, OtherPremiumCharge3Caption, PTAPremiumFC
+tblusers [4]: AllowChangeBranch, AutoLogOffTime, ExpiryDate, admin
+tblvehiclebody [2]: EntryDate, admin
+tblvehiclemake [2]: EntryDate, admin
